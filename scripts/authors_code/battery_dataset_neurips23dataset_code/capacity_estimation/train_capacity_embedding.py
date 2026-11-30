@@ -209,7 +209,7 @@ def main():
 
     if args.fold_num not in [-1, 0, 1, 2, 3, 4]:
         parser.error('--fold_num deve essere compreso tra -1 e 4')
-    if args.embedding_dim < 0:
+    if args.embedding_dim <= 0:
         parser.error('--embedding_dim deve essere strettamente positivo')
 
     device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')

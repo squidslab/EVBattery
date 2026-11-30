@@ -76,7 +76,7 @@ def main():
     )
     args = parser.parse_args()
 
-    source_dir = Path("../authors_code/battery_dataset_neurips23dataset_code/capacity_estimation/results") / args.model / args.results_dir / f"sampling-{args.sampling}"
+    source_dir = Path("../authors_code/battery_dataset_neurips23dataset_code/capacity_estimation/results") / args.model / args.results_dir #/ f"sampling-{args.sampling}"
     
     if not source_dir.is_dir():
         raise SystemExit(f"Cartella non trovata: {source_dir}")
