@@ -1,0 +1,6 @@
+Fold: 4
+Model: XGBoost
+Sampling: 100%
+========================================
+Train RMSE: 1.5926
+Test RMSE: 1.8554

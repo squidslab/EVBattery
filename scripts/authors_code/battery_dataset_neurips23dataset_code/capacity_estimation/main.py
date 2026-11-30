@@ -37,7 +37,7 @@ FEATURES = [
 
 def save_results(fold_num, model_name, sampling, results, selected_features=[], pca=False):
     out_dir = Path("results") / model_name #("pca" if pca else "no_pca") / 
-    out_dir = out_dir / "embeddings" #"record-sampling" / f"sampling-{sampling}" # / f"feature_sel_{len(selected_features)}"
+    out_dir = out_dir / "embeddings" / "myEmbeddings" / "1-epochs" #"record-sampling" / f"sampling-{sampling}" # / f"feature_sel_{len(selected_features)}"
     out_dir.mkdir(parents=True, exist_ok=True)
     filename =  out_dir / f"results_fold_{fold_num}_{model_name}.txt"
     with open(filename, "w", encoding="utf-8") as f:
@@ -123,8 +123,8 @@ if __name__ == '__main__':
     parser.add_argument('--model', type=str, default='LSTMNet')
     parser.add_argument('--num_epochs', type=int, default=10)
     parser.add_argument('--sampling', type=int, default=100)
-    parser.add_argument('--feature_selection', type=bool, default=False)
-    parser.add_argument('--pca', type=bool, default=False)
+    parser.add_argument('--feature_selection', action='store_true')
+    parser.add_argument('--pca', action='store_true')
     parser.add_argument('--pca_components', type=int, default=3)
     parser.add_argument('--pca_batch_snippets', type=int, default=256)
     parser.add_argument('--use_embeddings', action='store_true')
@@ -227,7 +227,7 @@ if __name__ == '__main__':
     # XGBoost
     elif args.model == "XGBoost":
         if args.use_embeddings:
-            embedding_dir = (Path("embeddings") / "all_datasets" / f"fold_{args.fold_num}")
+            embedding_dir = (Path("saved_embeddings/myEmbeddings") / "1_epochs" / "dataset1" / f"fold_{args.fold_num}")
 
             train_data = np.load(embedding_dir / "train_embeddings.npy", mmap_mode="r")
             train_labels = np.load(embedding_dir / "train_labels.npy")
@@ -313,7 +313,7 @@ if __name__ == '__main__':
     # Random Forest
     elif args.model == "RandomForest":
         if args.use_embeddings:
-            embedding_dir = (Path("embeddings") / "all_datasets" / f"fold_{args.fold_num}")
+            embedding_dir = (Path("saved_embeddings/myEmbeddings") / "1_epochs" / "dataset1" / f"fold_{args.fold_num}")
 
             train_data = np.load(embedding_dir / "train_embeddings.npy", mmap_mode="r")
             train_labels = np.load(embedding_dir / "train_labels.npy")

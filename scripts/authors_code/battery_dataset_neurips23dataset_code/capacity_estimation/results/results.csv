@@ -1,61 +1,73 @@
-model,technique,sampling_value_pct,n_features,pca_components,min_cumulative_variance_explained_pct,dataset,rmse_mean,rmse_std,deterioration_pct,input_size_reduction_pct,ram_saved_mib
-LSTMNet,Baseline,,,,,Dataset 1,1.69,0.08,,,
-LSTMNet,Baseline,,,,,Dataset 2,1.40,0.12,,,
-LSTMNet,Baseline,,,,,All datasets,1.72,0.05,,,
-LSTMNet,record_sampling,25,,,,Dataset 1,1.69,0.08,0.00,75,1024.63
-LSTMNet,record_sampling,25,,,,Dataset 2,1.43,0.10,2.14,75,595.33
-LSTMNet,record_sampling,25,,,,All datasets,1.72,0.05,0.00,75,1716.57
-LSTMNet,record_sampling,50,,,,Dataset 1,1.69,0.09,0.00,50,683.09
-LSTMNet,record_sampling,50,,,,Dataset 2,1.40,0.10,0.00,50,396.89
-LSTMNet,record_sampling,50,,,,All datasets,1.71,0.08,-0.58,50,1144.38
-LSTMNet,feature_selection,,2,,,Dataset 1,1.78,0.07,5.33,75,1024.63
-LSTMNet,feature_selection,,2,,,Dataset 2,1.48,0.16,5.71,75,595.33
-LSTMNet,feature_selection,,2,,,All datasets,1.93,0.03,12.21,75,1716.57
-LSTMNet,feature_selection,,5,,,Dataset 1,1.70,0.07,0.59,37.5,512.32
-LSTMNet,feature_selection,,5,,,Dataset 2,1.41,0.15,0.71,37.5,297.67
-LSTMNet,feature_selection,,5,,,All datasets,1.74,0.03,1.16,37.5,858.28
-LSTMNet,PCA,,,3,96,Dataset 1,1.79,0.06,5.92,62.5,853.86
-LSTMNet,PCA,,,3,96,Dataset 2,1.47,0.21,5.00,62.5,496.11
-LSTMNet,PCA,,,3,96,All datasets,1.86,0.05,8.14,62.5,1430.47
-XGBoost,Baseline,,,,,Dataset 1,1.72,0.06,,,
-XGBoost,Baseline,,,,,Dataset 2,1.39,0.17,,,
-XGBoost,Baseline,,,,,All datasets,1.77,0.06,,,
-XGBoost,record_sampling,25,,,,Dataset 1,1.73,0.06,0.58,75,512.32
-XGBoost,record_sampling,25,,,,Dataset 2,1.38,0.14,-0.72,75,297.67
-XGBoost,record_sampling,25,,,,All datasets,1.78,0.06,0.56,75,858.29
-XGBoost,record_sampling,50,,,,Dataset 1,1.72,0.06,0.00,50,341.55
-XGBoost,record_sampling,50,,,,Dataset 2,1.38,0.14,-0.72,50,198.45
-XGBoost,record_sampling,50,,,,All datasets,1.78,0.06,0.56,50,572.19
-XGBoost,feature_selection,,2,,,Dataset 1,1.78,0.07,3.49,75,512.32
-XGBoost,feature_selection,,2,,,Dataset 2,1.48,0.17,6.47,75,297.67
-XGBoost,feature_selection,,2,,,All datasets,1.93,0.04,9.04,75,858.29
-XGBoost,feature_selection,,5,,,Dataset 1,1.73,0.06,0.58,37.5,256.16
-XGBoost,feature_selection,,5,,,Dataset 2,1.39,0.13,0.00,37.5,148.83
-XGBoost,feature_selection,,5,,,All datasets,1.78,0.06,0.56,37.5,429.14
-XGBoost,PCA,,,3,96,Dataset 1,1.77,0.07,2.91,62.5,426.93
-XGBoost,PCA,,,3,96,Dataset 2,1.40,0.13,0.72,62.5,248.06
-XGBoost,PCA,,,3,96,All datasets,1.86,0.06,5.08,62.5,715.24
-XGBoost,embedding_TSPulse,,,,,Dataset 1,1.84,0.05,6.98,62.5,426.93
-XGBoost,embedding_TSPulse,,,,,Dataset 2,1.46,0.13,5.04,62.5,248.06
-XGBoost,embedding_TSPulse,,,,,All datasets,1.75,0.12,-1.13,62.5,715.24
-Random Forest,Baseline,,,,,Dataset 1,1.78,0.07,,,
-Random Forest,Baseline,,,,,Dataset 2,1.43,0.11,,,
-Random Forest,Baseline,,,,,All datasets,1.89,0.03,,,
-Random Forest,record_sampling,25.0,,,,Dataset 1,1.78,0.07,0.00,75,512.32
-Random Forest,record_sampling,25.0,,,,Dataset 2,1.43,0.11,0.00,75,297.67
-Random Forest,record_sampling,25.0,,,,All datasets,1.89,0.03,0.00,75,858.29
-Random Forest,record_sampling,50.0,,,,Dataset 1,1.78,0.07,0.00,50,341.55
-Random Forest,record_sampling,50.0,,,,Dataset 2,1.43,0.11,0.00,50,198.45
-Random Forest,record_sampling,50.0,,,,All datasets,1.89,0.03,0.00,50,572.19
-Random Forest,feature_selection,,2,,,Dataset 1,1.77,0.07,-0.56,75,512.32
-Random Forest,feature_selection,,2,,,Dataset 2,1.47,0.16,2.80,75,297.67
-Random Forest,feature_selection,,2,,,All datasets,1.93,0.03,2.12,75,858.29
-Random Forest,feature_selection,,5,,,Dataset 1,1.78,0.07,0.00,37.5,256.16
-Random Forest,feature_selection,,5,,,Dataset 2,1.43,0.11,0.00,37.5,148.83
-Random Forest,feature_selection,,5,,,All datasets,1.88,0.04,-0.53,37.5,429.14
-Random Forest,PCA,,,3,96,Dataset 1,1.78,0.07,0.00,62.5,426.93
-Random Forest,PCA,,,3,96,Dataset 2,1.43,0.11,0.00,62.5,248.06
-Random Forest,PCA,,,3,96,All datasets,1.90,0.04,0.53,62.5,715.24
-Random Forest,embedding_TSPulse,,,,,Dataset 1,1.85,0.05,3.93,62.5,426.93
-Random Forest,embedding_TSPulse,,,,,Dataset 2,1.49,0.13,4.20,62.5,248.06
-Random Forest,embedding_TSPulse,,,,,All datasets,1.79,0.11,-5.29,62.5,715.24
+model,technique,sampling_value_pct,n_features,pca_components,min_cumulative_variance_explained_pct,num_epochs_embeddings,dataset,rmse_mean,rmse_std,deterioration_pct,input_size_reduction_pct,ram_saved_mib
+LSTMNet,Baseline,,,,,,Dataset 1,1.69,0.08,,,
+LSTMNet,Baseline,,,,,,Dataset 2,1.40,0.12,,,
+LSTMNet,Baseline,,,,,,All datasets,1.72,0.05,,,
+LSTMNet,record_sampling,25,,,,,Dataset 1,1.69,0.08,0.00,75,1024.63
+LSTMNet,record_sampling,25,,,,,Dataset 2,1.43,0.10,2.14,75,595.33
+LSTMNet,record_sampling,25,,,,,All datasets,1.72,0.05,0.00,75,1716.57
+LSTMNet,record_sampling,50,,,,,Dataset 1,1.69,0.09,0.00,50,683.09
+LSTMNet,record_sampling,50,,,,,Dataset 2,1.40,0.10,0.00,50,396.89
+LSTMNet,record_sampling,50,,,,,All datasets,1.71,0.08,-0.58,50,1144.38
+LSTMNet,feature_selection,,2,,,,Dataset 1,1.78,0.07,5.33,75,1024.63
+LSTMNet,feature_selection,,2,,,,Dataset 2,1.48,0.16,5.71,75,595.33
+LSTMNet,feature_selection,,2,,,,All datasets,1.93,0.03,12.21,75,1716.57
+LSTMNet,feature_selection,,5,,,,Dataset 1,1.70,0.07,0.59,37.5,512.32
+LSTMNet,feature_selection,,5,,,,Dataset 2,1.41,0.15,0.71,37.5,297.67
+LSTMNet,feature_selection,,5,,,,All datasets,1.74,0.03,1.16,37.5,858.28
+LSTMNet,PCA,,,3,96,,Dataset 1,1.79,0.06,5.92,62.5,853.86
+LSTMNet,PCA,,,3,96,,Dataset 2,1.47,0.21,5.00,62.5,496.11
+LSTMNet,PCA,,,3,96,,All datasets,1.86,0.05,8.14,62.5,1430.47
+XGBoost,Baseline,,,,,,Dataset 1,1.72,0.06,,,
+XGBoost,Baseline,,,,,,Dataset 2,1.39,0.17,,,
+XGBoost,Baseline,,,,,,All datasets,1.77,0.06,,,
+XGBoost,record_sampling,25,,,,,Dataset 1,1.73,0.06,0.58,75,512.32
+XGBoost,record_sampling,25,,,,,Dataset 2,1.38,0.14,-0.72,75,297.67
+XGBoost,record_sampling,25,,,,,All datasets,1.78,0.06,0.56,75,858.29
+XGBoost,record_sampling,50,,,,,Dataset 1,1.72,0.06,0.00,50,341.55
+XGBoost,record_sampling,50,,,,,Dataset 2,1.38,0.14,-0.72,50,198.45
+XGBoost,record_sampling,50,,,,,All datasets,1.78,0.06,0.56,50,572.19
+XGBoost,feature_selection,,2,,,,Dataset 1,1.78,0.07,3.49,75,512.32
+XGBoost,feature_selection,,2,,,,Dataset 2,1.48,0.17,6.47,75,297.67
+XGBoost,feature_selection,,2,,,,All datasets,1.93,0.04,9.04,75,858.29
+XGBoost,feature_selection,,5,,,,Dataset 1,1.73,0.06,0.58,37.5,256.16
+XGBoost,feature_selection,,5,,,,Dataset 2,1.39,0.13,0.00,37.5,148.83
+XGBoost,feature_selection,,5,,,,All datasets,1.78,0.06,0.56,37.5,429.14
+XGBoost,PCA,,,3,96,,Dataset 1,1.77,0.07,2.91,62.5,426.93
+XGBoost,PCA,,,3,96,,Dataset 2,1.40,0.13,0.72,62.5,248.06
+XGBoost,PCA,,,3,96,,All datasets,1.86,0.06,5.08,62.5,715.24
+XGBoost,embedding_TSPulse,,,,,,Dataset 1,1.84,0.05,6.98,62.5,426.93
+XGBoost,embedding_TSPulse,,,,,,Dataset 2,1.46,0.13,5.04,62.5,248.06
+XGBoost,embedding_TSPulse,,,,,,All datasets,1.75,0.12,-1.13,62.5,715.24
+XGBoost,my_embedding,,,,,1,Dataset 1,1.71,0.05,-0.58,87.5,597.70
+XGBoost,my_embedding,,,,,1,Dataset 2,1.41,0.15,1.44,87.5,347.28
+XGBoost,my_embedding,,,,,1,All datasets,1.72,0.08,-2.82,87.5,1001.33
+XGBoost,my_embedding,,,,,10,Dataset 1,1.59,0.06,-7.56,87.5,597.70
+XGBoost,my_embedding,,,,,10,Dataset 2,1.50,0.19,7.91,87.5,347.28
+XGBoost,my_embedding,,,,,10,All datasets,1.65,0.07,-6.78,87.5,1001.33
+Random Forest,Baseline,,,,,,Dataset 1,1.78,0.07,,,
+Random Forest,Baseline,,,,,,Dataset 2,1.43,0.11,,,
+Random Forest,Baseline,,,,,,All datasets,1.89,0.03,,,
+Random Forest,record_sampling,25.0,,,,,Dataset 1,1.78,0.07,0.00,75,512.32
+Random Forest,record_sampling,25.0,,,,,Dataset 2,1.43,0.11,0.00,75,297.67
+Random Forest,record_sampling,25.0,,,,,All datasets,1.89,0.03,0.00,75,858.29
+Random Forest,record_sampling,50.0,,,,,Dataset 1,1.78,0.07,0.00,50,341.55
+Random Forest,record_sampling,50.0,,,,,Dataset 2,1.43,0.11,0.00,50,198.45
+Random Forest,record_sampling,50.0,,,,,All datasets,1.89,0.03,0.00,50,572.19
+Random Forest,feature_selection,,2,,,,Dataset 1,1.77,0.07,-0.56,75,512.32
+Random Forest,feature_selection,,2,,,,Dataset 2,1.47,0.16,2.80,75,297.67
+Random Forest,feature_selection,,2,,,,All datasets,1.93,0.03,2.12,75,858.29
+Random Forest,feature_selection,,5,,,,Dataset 1,1.78,0.07,0.00,37.5,256.16
+Random Forest,feature_selection,,5,,,,Dataset 2,1.43,0.11,0.00,37.5,148.83
+Random Forest,feature_selection,,5,,,,All datasets,1.88,0.04,-0.53,37.5,429.14
+Random Forest,PCA,,,3,96,,Dataset 1,1.78,0.07,0.00,62.5,426.93
+Random Forest,PCA,,,3,96,,Dataset 2,1.43,0.11,0.00,62.5,248.06
+Random Forest,PCA,,,3,96,,All datasets,1.90,0.04,0.53,62.5,715.24
+Random Forest,embedding_TSPulse,,,,,,Dataset 1,1.85,0.05,3.93,62.5,426.93
+Random Forest,embedding_TSPulse,,,,,,Dataset 2,1.49,0.13,4.20,62.5,248.06
+Random Forest,embedding_TSPulse,,,,,,All datasets,1.79,0.11,-5.29,62.5,715.24
+Random Forest,my_embedding,,,,,1,Dataset 1,1.70,0.06,-4.49,87.5,597.70
+Random Forest,my_embedding,,,,,1,Dataset 2,1.40,0.11,-2.10,87.5,347.28
+Random Forest,my_embedding,,,,,1,All datasets,1.73,0.07,-8.47,87.5,1001.33
+Random Forest,my_embedding,,,,,10,Dataset 1,1.61,0.07,-9.55,87.5,597.70
+Random Forest,my_embedding,,,,,10,Dataset 2,1.48,0.14,3.50,87.5,347.28
+Random Forest,my_embedding,,,,,10,All datasets,1.70,0.06,-10.05,87.5,1001.33

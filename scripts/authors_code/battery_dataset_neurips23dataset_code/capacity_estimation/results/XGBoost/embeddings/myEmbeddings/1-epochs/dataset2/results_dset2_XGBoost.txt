@@ -1,0 +1,24 @@
+========================================
+BATTERY DATASET 2 - MODEL XGBoost
+========================================
+PARAMS:
+    num_rounds = 50
+    eta = 0.1
+    max_depth = 4
+    tree_method = hist
+    max_bin = 64
+    nthread = 2 
+----------------------------------------
+Record Sampling: 100%
+
+num_epochs for embedding = 1
+----------------------------------------
+
+Fold 0 -> Test RMSE: 1.3915
+Fold 1 -> Test RMSE: 1.2353
+Fold 2 -> Test RMSE: 1.2518
+Fold 3 -> Test RMSE: 1.5181
+Fold 4 -> Test RMSE: 1.6385
+
+========================================
+RMSE = 1.41 ± 0.15

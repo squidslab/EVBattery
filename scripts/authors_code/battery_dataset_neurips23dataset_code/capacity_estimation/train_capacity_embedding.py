@@ -95,29 +95,9 @@ def export_embeddings(model, dataset, embeddings_path, labels_path, batch_size, 
     print('Labels saved:', labels_path, labels.shape)
 
 
-def main():
-    parser = argparse.ArgumentParser(
-        description='Train an EVBattery-specific capacity embedding.')
-    parser.add_argument('--fold_num', type=int, default=0)
-    parser.add_argument('--batch_size', type=int, default=64)
-    parser.add_argument('--num_epochs', type=int, default=10)
-    parser.add_argument('--embedding_dim', type=int, default=128)
-    parser.add_argument('--learning_rate', type=float, default=0.001)
-    parser.add_argument('--output_dir', type=str, default='myEmbeddings/dataset1')
-    parser.add_argument('--export_embeddings', action='store_true')
-    args = parser.parse_args()
-
-    if args.fold_num < 0 or args.fold_num > 4:
-        parser.error('--fold_num deve essere compreso tra 0 e 4')
-    if args.embedding_dim <= 0:
-        parser.error('--embedding_dim deve essere positivo')
-
-    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
-    print('Device:', device)
-    print('Arguments:', args)
-
-    train_dataset, test_dataset, train_capacities = load_datasets(args.fold_num)
-    
+def run_fold(args, fold_num, device):
+    train_dataset, test_dataset, train_capacities = load_datasets(fold_num)
+        
     if len(train_dataset) == 0 or len(test_dataset) == 0:
         raise RuntimeError('Il training set o il test set è vuoto.')
 
@@ -125,6 +105,7 @@ def main():
     train_capacities = np.asarray(train_capacities, dtype=np.float32)
     target_mean_value = float(train_capacities.mean())
     target_std_value = float(train_capacities.std())
+
     if target_std_value < 1e-8:
         target_std_value = 1.0
 
@@ -143,12 +124,13 @@ def main():
     optimizer = optim.Adam(model.parameters(), lr=args.learning_rate)
     criterion = nn.MSELoss()
 
-    output_dir = Path(args.output_dir) / f"fold_{args.fold_num}" 
+    output_dir = Path(args.output_dir) / f"fold_{fold_num}" 
     os.makedirs(output_dir, exist_ok=True)
     checkpoint_path = output_dir / 'capacity_encoder.pt'
     results_path = output_dir / 'results.txt'
 
     final_train_rmse = None
+
     for epoch in range(args.num_epochs):
         model.train()
         running_loss = 0.0
@@ -184,7 +166,7 @@ def main():
         'input_features': 8,
         'target_mean': target_mean_value,
         'target_std': target_std_value,
-        'fold_num': args.fold_num,
+        'fold_num': fold_num,
         'num_epochs': args.num_epochs
     }, checkpoint_path)
 
@@ -192,7 +174,7 @@ def main():
     test_rmse, test_loss, _, _ = evaluate(
         model, test_loader, device, target_mean, target_std, criterion)
     with open(results_path, 'w') as f:
-        f.write('Fold: {}\n'.format(args.fold_num))
+        f.write('Fold: {}\n'.format(fold_num))
         f.write('Embedding dimension: {}\n'.format(args.embedding_dim))
         f.write('Epochs: {}\n'.format(args.num_epochs))
         f.write('Train RMSE: {:.6f} Ah\n'.format(final_train_rmse))
@@ -212,6 +194,40 @@ def main():
         export_embeddings(model, train_dataset, train_embeddings_path, train_labels_path, args.batch_size, device)
         export_embeddings(model, test_dataset, test_embeddings_path, test_labels_path, args.batch_size, device)
 
+
+def main():
+    parser = argparse.ArgumentParser(
+        description='Train an EVBattery-specific capacity embedding.')
+    parser.add_argument('--fold_num', type=int, default=0)
+    parser.add_argument('--batch_size', type=int, default=64)
+    parser.add_argument('--num_epochs', type=int, default=1)
+    parser.add_argument('--embedding_dim', type=int, default=128)
+    parser.add_argument('--learning_rate', type=float, default=0.001)
+    parser.add_argument('--output_dir', type=str, default='saved_embeddings/myEmbeddings/1_epochs/dataset1')
+    parser.add_argument('--export_embeddings', action='store_true')
+    args = parser.parse_args()
+
+    if args.fold_num not in [-1, 0, 1, 2, 3, 4]:
+        parser.error('--fold_num deve essere compreso tra -1 e 4')
+    if args.embedding_dim < 0:
+        parser.error('--embedding_dim deve essere strettamente positivo')
+
+    device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+    print('Device:', device)
+    print('Arguments:', args)
+
+    folds = range(5) if args.fold_num == -1 else [args.fold_num]
+
+    for fold_num in folds:
+        print('\n' + '=' * 60)
+        print('Starting FOLD {}'.format(fold_num))
+        print('=' * 60 + '\n')
+
+        run_fold(args, fold_num, device)
+
+        print('\nFOLD {} completed!'.format(fold_num))
+
+    print('\nAll requested folds completed!')
 
 if __name__ == '__main__':
     main()

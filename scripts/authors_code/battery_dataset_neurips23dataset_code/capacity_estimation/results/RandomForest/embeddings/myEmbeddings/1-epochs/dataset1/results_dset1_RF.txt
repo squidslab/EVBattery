@@ -1,0 +1,22 @@
+========================================
+BATTERY DATASET 1 - MODEL RandomForest
+========================================
+PARAMS:
+    n_estimators = 10
+    random_state = 0
+    n_jobs = 10
+    max_depth = 4
+----------------------------------------
+Record Sampling: 100%
+
+num_epochs for embedding = 1
+----------------------------------------
+
+Fold 0 -> Test RMSE: 1.6049
+Fold 1 -> Test RMSE: 1.6591
+Fold 2 -> Test RMSE: 1.7426
+Fold 3 -> Test RMSE: 1.7029
+Fold 4 -> Test RMSE: 1.7840
+
+========================================
+RMSE = 1.70 ± 0.06
