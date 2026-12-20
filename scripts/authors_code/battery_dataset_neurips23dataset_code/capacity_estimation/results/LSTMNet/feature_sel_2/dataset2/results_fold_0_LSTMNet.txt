@@ -2,8 +2,8 @@ Fold: 0
 Model: LSTMNet
 Sampling: 100%
 Feature Selection:
-  Feature 0: minimum_temperature
-  Feature 1: timestamp
+  Feature 0: maximum_temperature
+  Feature 1: minimum_temperature
 ========================================
-Final Train Loss: 2.0731
-Final Test Loss: 2.1265
+Final Train Loss: 2.0526
+Final Test Loss: 2.2598

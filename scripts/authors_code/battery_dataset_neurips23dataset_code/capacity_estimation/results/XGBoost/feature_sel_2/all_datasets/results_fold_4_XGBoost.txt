@@ -2,8 +2,8 @@ Fold: 4
 Model: XGBoost
 Sampling: 100%
 Feature Selection:
-  Feature 0: minimum_temperature
-  Feature 1: timestamp
+  Feature 0: maximum_temperature
+  Feature 1: minimum_temperature
 ========================================
-Train RMSE: 1.9165
-Test RMSE: 1.9516
+Train RMSE: 1.8897
+Test RMSE: 1.9326

@@ -2,8 +2,8 @@ Fold: 3
 Model: RandomForest
 Sampling: 100%
 Feature Selection:
-  Feature 0: minimum_temperature
-  Feature 1: timestamp
+  Feature 0: maximum_temperature
+  Feature 1: minimum_temperature
 ========================================
-Train RMSE: 1.7616
-Test RMSE: 1.7943
+Train RMSE: 1.7608
+Test RMSE: 1.7944

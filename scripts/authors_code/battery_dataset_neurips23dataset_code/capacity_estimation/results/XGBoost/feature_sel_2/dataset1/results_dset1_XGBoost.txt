@@ -9,11 +9,11 @@ Feature Selection:
     Feature 1: minimum_temperature
 ----------------------------------------
 
-Fold 0 -> Test RMSE: 1.7148
-Fold 1 -> Test RMSE: 1.7752
-Fold 2 -> Test RMSE: 1.7269
-Fold 3 -> Test RMSE: 1.8092
-Fold 4 -> Test RMSE: 1.8983
+Fold 0 -> Test RMSE: 1.7161
+Fold 1 -> Test RMSE: 1.7770
+Fold 2 -> Test RMSE: 1.7256
+Fold 3 -> Test RMSE: 1.8085
+Fold 4 -> Test RMSE: 1.8980
 
 ========================================
-RMSE = 1.78 ± 0.07
+RMSE = 1.79 ± 0.07

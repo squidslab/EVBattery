@@ -23,19 +23,24 @@ For the sake of readers, a brief summary of the paper is also provided in this R
 - [Understanding `five_fold_utils`](#understanding-five_fold_utils) 
 - [How the code loads and splits the data](#how-the-code-loads-and-splits-the-data)
 - [Running the capacity-estimation code](#running-the-capacity-estimation-code)
+  - [Selecting the dataset](#selecting-the-dataset)
+  - [Command-line arguments](#command-line-arguments)
+  - [Saving and aggregating the results](#saving-and-aggregating-the-results)
 - [Main models](#main-models)
 - [Expected computational cost](#expected-computational-cost)
 - [Reducing computational cost](#reducing-computational-cost)
-  - [1. Sampling](#1-sampling)
-  - [2. Feature Selection](#2-feature-selection)
+  - [1. Record-level sampling](#1-record-level-sampling)
+  - [2. Feature selection](#2-feature-selection)
   - [3. Principal Component Analysis (PCA)](#3-principal-component-analysis-pca)
+  - [4. Embeddings](#4-embeddings)
+- [Results](#results)
 - [References and license](#references-and-license)
 
 ---
 
 # Project goal
 
-The main objective of this project is to study the EVBattery dataset and evaluate different approaches to **battery capacity estimation**, with a particular focus on reducing computational requirements while preserving predictive performance, using strategies such as **sampling** and **feature selection**, discussed in [Reducing computational cost](#reducing-computational-cost).
+The main objective of this project is to study the EVBattery dataset and evaluate different approaches to **battery capacity estimation**, with a particular focus on reducing computational requirements while preserving predictive performance, using strategies such as **record-level sampling**, **feature selection**, **PCA** and **embeddings**, discussed in [Reducing computational cost](#reducing-computational-cost).
 
 The authors formulate capacity estimation as a regression problem. Only charging snippets for which a capacity value is available are used in the capacity-estimation experiments.
 
@@ -63,11 +68,13 @@ The EVBattery dataset was collected from real-world electric vehicles from three
 | `battery_dataset1` | 217 | 31 | 629,121 | 349,741 |
 | `battery_dataset2` | 198 | 1 | 472,829 | 203,207 |
 | `battery_dataset3` | 49 | 16 | 176,327 | 32,974 |
-| Total | 464 | 48 | 1,278,277 | 585,922
+| **Total** | **464** | **48** | **1,278,277** | **585,922** |
 
 The paper states that the capacity labels are real values in approximately the range **28.28–46.23 Ah**.
 
 The complete dataset contains more than 1.2 million charging snippets and working with all these data isn't trivial, as we will see later.
+
+The experiments in this repository are run on `battery_dataset1`, on `battery_dataset2` and on the three datasets combined. `battery_dataset3` is not evaluated on its own because too few of its vehicles have capacity labels (see [Selecting the dataset](#selecting-the-dataset)), but it is part of the combined configuration.
 
 ### Features
 
@@ -124,14 +131,34 @@ EVBattery/
 │   └── dataset3/
 │       └── ...
 │
+├── granite-tsfm/                  # only needed for the TSPulse embeddings
+├── requirements.txt
+│
 └── scripts/
     ├── authors_code/
     │   └── battery_dataset_neurips23dataset_code/
     │       │
     │       ├── capacity_estimation/
-    │       │   ├── capacity_dataset.py
     │       │   ├── main.py
-    │       │   └── ...
+    │       │   ├── capacity_dataset.py
+    │       │   ├── model.py
+    │       │   ├── utils.py
+    │       │   ├── analizing_feature_selection.py
+    │       │   ├── correlation_feature_selection.py
+    │       │   ├── extract_embeddings_TSPulse.py
+    │       │   ├── capacity_embedding_model.py
+    │       │   ├── train_capacity_embedding.py
+    │       │   ├── saved_embeddings/
+    │       │   └── results/
+    │       │       ├── results.csv
+    │       │       ├── LSTMNet/
+    │       │       ├── XGBoost/
+    │       │       ├── RandomForest/
+    │       │       ├── feature_selection_xgboost/
+    │       │       └── feature_selection_filter/
+    │       │
+    │       ├── data/
+    │       │   └── five_fold_train_test_split.ipynb
     │       │
     │       ├── five_fold_utils/
     │       │   ├── all_car_dict.npz.npy
@@ -143,12 +170,25 @@ EVBattery/
     │       └── ...
     │
     └── my_code/
+        ├── aggregate_results.py
         ├── analyze_datasets.py
         ├── consolidate_datasets.py
         ├── inspect_pkl.py
         └── ...
 
 ```
+
+The datasets, the generated embeddings, the model checkpoints and `granite-tsfm/` are not tracked by Git, because of their size or because they can be regenerated.
+
+The scripts added to `capacity_estimation/` for this thesis are:
+
+| Script | Purpose |
+|---|---|
+| `analizing_feature_selection.py` | Ranks the features with XGBoost and permutation feature importance |
+| `correlation_feature_selection.py` | Ranks the features with Pearson correlation and mutual information |
+| `extract_embeddings_TSPulse.py` | Extracts embeddings with the pre-trained TSPulse model |
+| `capacity_embedding_model.py` | Defines the custom convolutional encoder |
+| `train_capacity_embedding.py` | Trains the custom encoder and exports its embeddings |
 
 > **Important:** the relative paths are significant for both authors' code and my code.
 
@@ -159,12 +199,12 @@ The `processed/` dir will be automatically created by **`consolidate_datasets.py
 
 This project uses two separate Python environments:
 
-The scripts developed for this project, located in `my_code/`, use:
+| Environment | Used for | Main versions |
+|---|---|---|
+| Conda environment `evbattery` | `main.py`, the feature-selection scripts and the custom embedding | Python 3.6, PyTorch 1.5.1, XGBoost 1.5.2 |
+| Virtual environment | The scripts in `my_code/` and `extract_embeddings_TSPulse.py` | Python 3.11, NumPy 2.4.6, PyTorch 2.11.0 |
 
-- Python 3.11
-- NumPy 2.4.6
-
-The original code provided by the authors,located in `authors_code/`, requires a separate conda environment based on Python 3.6. The dependecies of their code are listed in the next section.
+The original code provided by the authors, located in `authors_code/`, requires Python 3.6. Its dependencies are listed in the next section. TSPulse requires Python 3.11 or later, so its embeddings cannot be extracted from the `evbattery` environment.
 
 > **Important:** The two environments should be kept separate because they require different Python and package versions.
 
@@ -249,6 +289,14 @@ You can install the required dependencies with your virtual environment activate
 ```bash
 pip install numpy pandas matplotlib
 ```
+
+To extract the TSPulse embeddings, also install the IBM `granite-tsfm` library in the same environment, from the root of the repository:
+
+```bash
+git clone https://github.com/ibm-granite/granite-tsfm.git
+pip install -e granite-tsfm
+```
+
 ---
 ### Core dependencies used by `capacity_estimation`
 
@@ -259,7 +307,7 @@ pip install -r requirements.txt
 ```
 > **Important**: Make sure that the evbattery conda environment is activated before installing the requirements. Otherwise, the packages may be installed into your system Python environment or another active environment.
 
-I do not recommend doing the same with the requirements of the original authors' code, as they include also dependencies that are only needed for the battery health anomaly detection task, which are not covered in this repository.
+I do not recommend doing the same with the requirements of the original authors' code, as they include also dependencies that are only needed for the battery health anomaly detection task, which is not covered in this repository.
 
 ---
 
@@ -285,6 +333,8 @@ five_fold_utils/
 ├── ind_odd_dict2.npz.npy
 └── ind_odd_dict3.npz.npy
 ```
+
+They are created by running all the cells of `data/five_fold_train_test_split.ipynb`. Before running it, set `data_dir` to the absolute path of your `original/` directory.
 
 These files do not contain the actual charging-snippet arrays.
 
@@ -408,7 +458,7 @@ ind_odd_dict.npz.npy
     → vehicles from all three datasets combined
 ```
 
-The global lists are created by combining the three dataset-specific lists.
+The global lists are created by combining the three dataset-specific lists, which are then sorted and shuffled again with the same seed.
 
 
 # How the code loads and splits the data
@@ -480,11 +530,11 @@ for each_num in car_number:
         train1 = torch.load(each_pkl)
 ```
 
-Only snippets whose capacity is different from zero are then added to the dataset used for the estimation problem:
+Only snippets whose capacity is different from zero are then added to the dataset used for the estimation problem. Unlike the original code, this implementation stores the path of the snippet instead of its content (see [Loading strategy](#loading-strategy)):
 
 ```python
 if train1[1]["capacity"] != 0:
-    self.battery_dataset.append(train1)
+    self.battery_dataset.append(each_pkl)
 ```
 
 Therefore, the overall process is:
@@ -505,19 +555,22 @@ PKL file paths
 torch.load()
     │
     ▼
+capacity != 0
+    │
+    ▼
+battery_dataset.append(path)
+    │
+    ▼
+__getitem__()  →  torch.load()  →  optional record-level sampling
+    │
+    ▼
 charging snippet
     │
     ├── data: 128 × 8
     └── metadata: vehicle, label, capacity, etc.
-    │
-    ▼
-capacity != 0
-    │
-    ▼
-battery_dataset.append()
 ```
 
-An optional sampling strategy can be applied at this stage to randomly select a percentage of valid training snippets.
+Finally, each feature is normalized using statistics computed on the first 200 snippets of the training set. The same statistics are applied to the test set.
 
 
 # Running the capacity-estimation code
@@ -525,10 +578,10 @@ An optional sampling strategy can be applied at this stage to randomly select a 
 Move into the capacity-estimation directory:
 
 ```bash
-cd ~/University/Tesi/EVBattery/scripts/authors_code/battery_dataset_neurips23dataset_code/capacity_estimation
+cd scripts/authors_code/battery_dataset_neurips23dataset_code/capacity_estimation
 ```
 
-If the repository was cloned somewhere else, use the corresponding absolute/relative path.
+The path is relative to the root of the repository.
 
 Make sure the Conda environment is active:
 
@@ -542,15 +595,37 @@ Then run the default LSTM experiment:
 python main.py
 ```
 
+## Selecting the dataset
+
+The dataset is not a command-line argument. It depends on the default value of `ind_ood_car_dict_path` in the constructor of `CapacityDataset` (`capacity_dataset.py`), which must be changed manually:
+
+| Dataset | File |
+|---|---|
+| Dataset 1 (current default) | `../five_fold_utils/ind_odd_dict1.npz.npy` |
+| Dataset 2 | `../five_fold_utils/ind_odd_dict2.npz.npy` |
+| Dataset 3 | `../five_fold_utils/ind_odd_dict3.npz.npy` |
+| All datasets | `../five_fold_utils/ind_odd_dict.npz.npy` |
+
+This choice also applies to the feature-selection and embedding scripts, which use the same class.
+
+> **Note:** Dataset 3 was not evaluated on its own, because it has too few vehicles to build valid folds. Only 8 of its 49 vehicles have capacity labels: 5 normal and 3 anomalous. With the five-fold split, the test sets of folds 1 and 2 would be empty, and the one of fold 4 would contain no anomalous vehicles. Dataset 3 is therefore used only as part of the "All datasets" configuration.
+
 ## Command-line arguments
 
 The default arguments in the current `main.py` are:
 
 ```text
-fold_num   = 0
-batch_size = 64
-model      = LSTMNet
-num_epochs = 10
+fold_num           = 0
+batch_size         = 64
+model              = LSTMNet
+num_epochs         = 10
+sampling           = 100
+feature_selection  = disabled
+pca                = disabled
+pca_components     = 3
+pca_batch_snippets = 256
+use_embeddings     = disabled
+load_saved_dataset = disabled
 ```
 
 Therefore:
@@ -566,7 +641,8 @@ python main.py \
     --fold_num 0 \
     --batch_size 64 \
     --model LSTMNet \
-    --num_epochs 10
+    --num_epochs 10 \
+    --sampling 100
 ```
 
 ### `--fold_num`
@@ -595,7 +671,7 @@ Selects the model between:
 - GatedCNN
 - XGBoost
 - RandomForest
-- MEAN
+- MEAN (it always predicts the mean capacity of the training set)
 
 ```bash
 python main.py --model XGBoost
@@ -604,26 +680,73 @@ python main.py --model XGBoost
 ### `--num_epochs`
 
 For the LSTM/MLP/GatedCNN implementations, this is the number of training epochs. \
-For XGBoost, it is equivalent to the number of boosting rounds.
+For XGBoost, it is equivalent to the number of boosting rounds. Since the default value is 10, the 50 rounds used in the experiments must be set explicitly:
 
 ```bash
-python main.py --num_epochs 50
+python main.py --model XGBoost --num_epochs 50
 ```
 
 ### `--sampling`
 
-Determines the sampling ratio applied when data are loaded.
+Percentage of temporal observations to keep in each snippet, from 1 to 100. See [Record-level sampling](#1-record-level-sampling).
+
 ```bash
-python main.py --sampling 75
+python main.py --sampling 50
+```
+
+### `--feature_selection`
+
+If present, only the features listed in `selected_features` (`main.py`) are used. See [Feature selection](#2-feature-selection).
+
+```bash
+python main.py --feature_selection
+```
+
+### `--pca`, `--pca_components`, `--pca_batch_snippets`
+
+`--pca` enables PCA, `--pca_components` sets the number of components and `--pca_batch_snippets` sets how many snippets are loaded at once while fitting it. See [PCA](#3-principal-component-analysis-pca).
+
+```bash
+python main.py --pca --pca_components 3
+```
+
+### `--use_embeddings`
+
+If present, XGBoost and Random Forest use previously generated embeddings instead of the charging snippets. The other models do not support this option. See [Embeddings](#4-embeddings).
+
+```bash
+python main.py --model RandomForest --use_embeddings
 ```
 
 ### `--load_saved_dataset`
 
-If present, the script loads previously serialized datasets from `saved_dataset/` instead of rebuilding them.
+If present, the script loads previously serialized datasets from `saved_dataset/` instead of rebuilding them. The current version of `main.py` does not create these files.
 
 ```bash
 python main.py --load_saved_dataset
 ```
+
+## Saving and aggregating the results
+
+For LSTM, XGBoost and Random Forest, `main.py` writes one text file per fold:
+
+```text
+results/<model>/<technique>/results_fold_<fold>_<model>.txt
+```
+
+The `<technique>` part is set in the `save_results()` function and must be updated manually before running a different experiment, otherwise the new files end up in the wrong directory.
+
+Once the five folds are complete, `scripts/my_code/aggregate_results.py` computes the mean and standard deviation of the test RMSE and moves the files into a subdirectory named after the dataset:
+
+```bash
+cd scripts/my_code
+python aggregate_results.py \
+    --model XGBoost \
+    --results-dir feature_sel_5 \
+    --dataset "BATTERY DATASET 1"
+```
+
+For the LSTM, the fold files contain the MSE (`Final Test Loss`). The script converts it to RMSE.
 
 
 # Main models
@@ -654,9 +777,12 @@ objective   = reg:squarederror
 eta         = 0.1
 max_depth   = 4
 eval_metric = rmse
+tree_method = hist
+max_bin     = 64
+nthread     = 2
 ```
 
-The number of boosting rounds is taken from `--num_epochs` and should be 50.
+The number of boosting rounds is taken from `--num_epochs` and should be 50. The last three parameters were added to reduce memory usage.
 
 ---
 
@@ -734,7 +860,7 @@ Using `float32` would halve the memory requirements, while `float16` would reduc
 
 The numerical arrays are not the only data stored in each `.pkl` file. The estimates do not account for metadata contained in the pickles, any other Python objects, indices, allocation overhead, or other data used by the program.
 
-In other words, the actual memory requirement is higher than the values reported in the previous table. Keep these factors in mind when running the code on your hardware, otherwise you could run in an "Out of Memory" error.
+In other words, the actual memory requirement is higher than the values reported in the previous table. Keep these factors in mind when running the code on your hardware, otherwise you could run into an "Out of Memory" error.
 
 ### Loading strategy
 
@@ -748,59 +874,48 @@ This approach can require substantial RAM because the loaded objects are retaine
 
 This reduces the need to keep all snippet objects in memory simultaneously, although it introduces repeated file-access and deserialization costs during training and testing.
 
-Even with this change in the authors' code, some algorithms implemented in `main.py`, such as **XGBoost**, still require all training and test snippets to be loaded into memory simultaneously.
+Even with this change in the authors' code, some algorithms implemented in `main.py`, such as **XGBoost**, still require all training and test snippets to be loaded into memory simultaneously. For XGBoost and Random Forest, the snippets are therefore stored as `float16`.
 
 Consequently, the memory estimates above should not be interpreted solely as the theoretical size of all numerical arrays if they were held in memory simultaneously, since this scenario actually occurs in some implementations!
 
 
 # Reducing computational cost
 
-In addition to the strategies discussed in the previous section, which focus on data dimensionality and loading methods, other approaches can be used to reduce computational cost. In this project, the following strategies have been adopted:
+In addition to the strategies discussed in the previous section, which focus on data types and loading methods, four techniques have been adopted to reduce the size of the model input:
 
-## 1. Sampling
+| Technique | Configuration | Values per snippet | Input reduction |
+|---|---|---:|---:|
+| Original input | 128 observations × 8 features | 1,024 | – |
+| Record-level sampling | 50% of the observations | 512 | 50% |
+| Record-level sampling | 25% of the observations | 256 | 75% |
+| Feature selection | 5 features | 640 | 37.5% |
+| Feature selection | 2 features | 256 | 75% |
+| PCA | 3 components | 384 | 62.5% |
+| TSPulse embedding | 48 values × 8 features | 384 | 62.5% |
+| Custom embedding | 128 values | 128 | 87.5% |
 
-The original pipeline uses all available charging snippets with a valid capacity label from the vehicles selected for the current cross-validation fold.
+In all cases, the vehicle-level five-fold split is not modified.
 
-To investigate the relationship between data availability, input dimensionality and predictive performance, two configurable sampling strategies have been introduced.
+> **Important:** Computational cost is evaluated through the input size and the corresponding theoretical memory usage. Execution times were not measured.
 
-Sampling is performed at two different levels, which can be selected by (un)commenting the respective lines in `capacity_dataset.py`:
+## 1. Record-level sampling
 
-### 1.1. Snippet-level sampling
-
-The first strategy reduces the number of charging snippets used during training and/or testing.
-
-A configurable sampling ratio determines the percentage of eligible snippets to retain. A ratio of `100` corresponds to using the entire dataset, while smaller integer values select a subset of the available snippets.
-
-Sampling can be applied independently to the training and test sets, allowing different experimental configurations to be investigated.
-
-For example:
-
-```bash
-python main.py --model RandomForest --sampling 50
-```
-
-This configuration retains 50% of the eligible charging snippets.
-
-The original vehicle-level five-fold split is always performed first. Sampling is subsequently applied to the selected snippets, without modifying the original assignment of vehicles to training and test folds.
-
-### 1.2. Record-level sampling
-
-The second strategy reduces the number of temporal observations within each charging snippet.
-
-Originally, each snippet contains 128 observations and 8 features, resulting in an input shape of `(128, 8)`.
-
-Record-level sampling selects a percentage of these temporal observations while retaining all eight original features.
+Record-level sampling reduces the number of temporal observations within each charging snippet, while retaining all eight original features. The number of snippets does not change.
 
 For example, a sampling ratio of 50% reduces each snippet from:
 
 ```text
 Original shape: (128, 8)
-Reduced shape:   (64, 8)
+Reduced shape:  (64, 8)
 ```
 
-This operation reduces the temporal resolution of each charging snippet without changing the number of features or the associated metadata.
+The observations are selected at random, without replacement, and kept in chronological order. The selection differs from one snippet to another, but it is reproducible because it depends on a fixed seed and on the index of the snippet.
 
-> **Important**: Please note that in this case, the sampling MUST be performed on both training and test sets, otherwise it could lead to errors for some algs, such as XGBoost.
+```bash
+python main.py --model RandomForest --sampling 50
+```
+
+The same ratio is automatically applied to both the training and the test set, since models such as XGBoost require inputs of the same size.
 
 ## 2. Feature selection
 
@@ -815,13 +930,26 @@ Reducing the number of selected features also reduces the input dimensionality. 
 | Input configuration | Features | Values per snippet |
 |---|---:|---:|
 | Original input | 8 | 1,024 |
-| Reduced input | 5 | 640 |
+| 5 features | 5 | 640 |
+| 2 features | 2 | 256 |
 
 The selected feature indices must be applied consistently to both training and test data. All other experimental conditions, including the original vehicle-level cross-validation split, should remain unchanged when comparing feature configurations.
 
 The objective is to identify a smaller set of input variables that preserves, or potentially improves, predictive performance while reducing the dimensionality of the estimation problem.
 
-> **Important:** The _hard-coded_ features has been selected based on the results of the script `analizing_feature_selection.py`, which investigate the relevance of the original time-series features using XGBoost and the **permutation feature importance** technique. The purpose of this analysis is to identify which input variables contribute most to battery capacity estimation and use the results to guide subsequent feature-selection experiments.
+Two approaches were used to rank the features, always on the training folds only:
+
+- **Permutation feature importance** (`analizing_feature_selection.py`) trains XGBoost and measures how much the RMSE increases when the values of one feature are shuffled among the snippets. It uses an internal validation set, separated by vehicle.
+- **Filter methods** (`correlation_feature_selection.py`) measure the relationship between each feature and the capacity, using Pearson correlation and mutual information, without training a model.
+
+The configurations are:
+
+| Configuration | Features | Indices | Based on |
+|---|---|---|---|
+| 5 features | average cell voltage, charging current, SOC, minimum cell voltage, minimum cell temperature | `[0, 1, 2, 4, 6]` | Permutation feature importance |
+| 2 features | maximum cell temperature, minimum cell temperature | `[5, 6]` | Pearson correlation and mutual information |
+
+To switch configuration, change the `selected_features` list in `main.py`. Indices start from 0 and follow the order of the `FEATURES` list. The timestamp is never useful for the estimation, because its values are the same in every snippet.
 
 ## 3. Principal Component Analysis (PCA)
 
@@ -863,6 +991,94 @@ Consequently, PCA allows the input dimensionality to be substantially reduced wh
 > **Important:** PCA and feature selection are mutually exclusive in the current implementation. PCA generates new features by combining the original variables, whereas feature selection retains a subset of the original features. Therefore, the two approaches are evaluated separately.
 
 The objective is to evaluate whether a lower-dimensional representation can reduce computational requirements while preserving battery capacity-estimation accuracy.
+
+## 4. Embeddings
+
+An embedding is a compact vector that summarizes a whole charging snippet. Here it replaces the original `128 × 8` values as the input of XGBoost and Random Forest.
+
+Two types of embeddings are compared:
+
+| | TSPulse | Custom |
+|---|---|---|
+| Model | Pre-trained by IBM on generic time series | Convolutional encoder trained on EVBattery |
+| Training on this dataset | None | Supervised, with capacity as the target |
+| Values per snippet | 384 | 128 |
+
+### 4.1. TSPulse
+
+`extract_embeddings_TSPulse.py` uses the [`granite-timeseries-tspulse-r1`](https://huggingface.co/ibm-granite/granite-timeseries-tspulse-r1) model without any fine-tuning.
+
+Each of the eight features is processed separately. Its 128 observations are interpolated to 512, the input length required by the model, and summarized by 48 values. The eight vectors are then concatenated, for a total of 384 values.
+
+This script must be run from the Python 3.11 environment. Before running it, switch to the commented `torch.load(..., weights_only=False)` lines in `capacity_dataset.py`, as required by recent PyTorch versions. Switch them back before using the `evbattery` environment again.
+
+```bash
+python extract_embeddings_TSPulse.py \
+    --fold_num 0 \
+    --out_root saved_embeddings/TSPULSEembeddings \
+    --dataset_name dataset1
+```
+
+`--dataset_name` only sets the name of the output directory: the data still depend on [the dataset selected](#selecting-the-dataset) in `capacity_dataset.py`.
+
+### 4.2. Custom embedding
+
+`train_capacity_embedding.py` trains a small one-dimensional convolutional network with residual blocks, followed by a regression head that predicts the capacity. After training, the head is discarded and the 128 values produced by the encoder are exported.
+
+A separate encoder is trained for each fold, using only its training vehicles. The test fold is evaluated once, after the last epoch. Two versions have been tested, trained for 1 and 10 epochs.
+
+```bash
+python train_capacity_embedding.py \
+    --fold_num -1 \
+    --num_epochs 10 \
+    --output_dir saved_embeddings/myEmbeddings/10_epochs/dataset1 \
+    --export_embeddings
+```
+
+`--fold_num -1` runs all five folds. As with TSPulse, `--output_dir` does not select the dataset.
+
+> **Important:** The encoder must be trained on the complete `128 × 8` snippets. The input reduction therefore concerns the final regression model only, and does not include the cost of training the encoder and extracting the embeddings.
+
+### 4.3. Using the embeddings
+
+```bash
+python main.py --model XGBoost --num_epochs 50 --use_embeddings
+```
+
+The embeddings to load are selected by the `embedding_dir` variable in the XGBoost and Random Forest branches of `main.py`, which currently points to the custom embeddings trained for 1 epoch on dataset 1.
+
+
+# Results
+
+The table shows the mean test RMSE over the five folds, in Ah (lower is better). D1 and D2 are `battery_dataset1` and `battery_dataset2`, while "All" refers to the three datasets combined.
+
+| Technique | LSTM D1 | LSTM D2 | LSTM All | XGB D1 | XGB D2 | XGB All | RF D1 | RF D2 | RF All |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Baseline | 1.69 | 1.40 | 1.72 | 1.72 | 1.39 | 1.77 | 1.78 | 1.43 | 1.89 |
+| Record-level sampling, 50% | 1.69 | 1.40 | 1.71 | 1.72 | 1.38 | 1.78 | 1.78 | 1.43 | 1.89 |
+| Record-level sampling, 25% | 1.69 | 1.43 | 1.72 | 1.73 | 1.38 | 1.78 | 1.78 | 1.43 | 1.89 |
+| Feature selection, 5 features | 1.70 | 1.41 | 1.74 | 1.73 | 1.39 | 1.78 | 1.78 | 1.43 | 1.88 |
+| Feature selection, 2 features | 1.78 | 1.46 | 1.89 | 1.79 | 1.48 | 1.91 | 1.77 | 1.47 | 1.92 |
+| PCA, 3 components | 1.79 | 1.47 | 1.86 | 1.77 | 1.40 | 1.86 | 1.78 | 1.43 | 1.90 |
+| TSPulse embedding | – | – | – | 1.84 | 1.46 | 1.75 | 1.85 | 1.49 | 1.79 |
+| Custom embedding, 1 epoch | – | – | – | 1.71 | 1.41 | 1.72 | 1.70 | 1.40 | 1.73 |
+| Custom embedding, 10 epochs | – | – | – | 1.59 | 1.50 | 1.65 | 1.61 | 1.48 | 1.70 |
+
+Embeddings were not tested with the LSTM, since they no longer have a temporal dimension.
+
+The complete results are stored in `capacity_estimation/results/results.csv`, with one row for each combination of model, technique and dataset. Its main columns are:
+
+| Column | Meaning |
+|---|---|
+| `rmse_mean`, `rmse_std` | Mean and standard deviation of the test RMSE over the five folds (Ah) |
+| `deterioration_pct` | RMSE change with respect to the baseline of the same model and dataset. Negative values are improvements |
+| `input_size_reduction_pct` | Reduction in the number of values per snippet |
+| `ram_saved_mib` | Theoretical memory saved on the numerical arrays, assuming `float32` (4 bytes per value) for all models and techniques |
+
+> **Important:** `ram_saved_mib` is an estimate, not a measurement. Using the same data type everywhere makes the models and the techniques comparable. In the implementation, the original data are stored as `float16` for XGBoost and Random Forest, to fit in RAM, while the embeddings are stored as `float32`.
+
+The directories inside `results/` contain the values of the individual folds.
+
 
 # References and license
 
