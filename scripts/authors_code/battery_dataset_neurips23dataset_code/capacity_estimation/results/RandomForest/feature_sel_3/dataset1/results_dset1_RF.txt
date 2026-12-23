@@ -1,0 +1,20 @@
+========================================
+BATTERY DATASET 1 - MODEL RandomForest
+========================================
+
+Record Sampling: 100%
+
+Feature Selection:
+    Feature 0: charging_current
+    Feature 1: state_of_charge
+    Feature 2: minimum_temperature
+----------------------------------------
+
+Fold 0 -> Test RMSE: 1.6812
+Fold 1 -> Test RMSE: 1.7553
+Fold 2 -> Test RMSE: 1.7630
+Fold 3 -> Test RMSE: 1.8047
+Fold 4 -> Test RMSE: 1.8867
+
+========================================
+RMSE = 1.78 ± 0.07

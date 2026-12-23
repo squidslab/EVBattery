@@ -1,0 +1,20 @@
+========================================
+BATTERY DATASET 2 - MODEL LSTMNet
+========================================
+
+Record Sampling: 100%
+
+Feature Selection:
+    Feature 0: charging_current
+    Feature 1: state_of_charge
+    Feature 2: minimum_temperature
+----------------------------------------
+
+Fold 0 -> Test RMSE: 1.3869
+Fold 1 -> Test RMSE: 1.2902
+Fold 2 -> Test RMSE: 1.2580
+Fold 3 -> Test RMSE: 1.5348
+Fold 4 -> Test RMSE: 1.4226
+
+========================================
+RMSE = 1.38 ± 0.10

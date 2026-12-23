@@ -32,7 +32,8 @@ For the sake of readers, a brief summary of the paper is also provided in this R
   - [1. Record-level sampling](#1-record-level-sampling)
   - [2. Feature selection](#2-feature-selection)
   - [3. Principal Component Analysis (PCA)](#3-principal-component-analysis-pca)
-  - [4. Embeddings](#4-embeddings)
+  - [4. Combining sampling and feature selection](#4-combining-sampling-and-feature-selection)
+  - [5. Embeddings](#5-embeddings)
 - [Results](#results)
 - [References and license](#references-and-license)
 
@@ -712,7 +713,7 @@ python main.py --pca --pca_components 3
 
 ### `--use_embeddings`
 
-If present, XGBoost and Random Forest use previously generated embeddings instead of the charging snippets. The other models do not support this option. See [Embeddings](#4-embeddings).
+If present, XGBoost and Random Forest use previously generated embeddings instead of the charging snippets. The other models do not support this option. See [Embeddings](#5-embeddings).
 
 ```bash
 python main.py --model RandomForest --use_embeddings
@@ -889,8 +890,10 @@ In addition to the strategies discussed in the previous section, which focus on 
 | Record-level sampling | 50% of the observations | 512 | 50% |
 | Record-level sampling | 25% of the observations | 256 | 75% |
 | Feature selection | 5 features | 640 | 37.5% |
+| Feature selection | 3 features | 384 | 62.5% |
 | Feature selection | 2 features | 256 | 75% |
 | PCA | 3 components | 384 | 62.5% |
+| Record-level sampling + feature selection | 25% of the observations, 5 features | 160 | 84.4% |
 | TSPulse embedding | 48 values × 8 features | 384 | 62.5% |
 | Custom embedding | 128 values | 128 | 87.5% |
 
@@ -931,6 +934,7 @@ Reducing the number of selected features also reduces the input dimensionality. 
 |---|---:|---:|
 | Original input | 8 | 1,024 |
 | 5 features | 5 | 640 |
+| 3 features | 3 | 384 |
 | 2 features | 2 | 256 |
 
 The selected feature indices must be applied consistently to both training and test data. All other experimental conditions, including the original vehicle-level cross-validation split, should remain unchanged when comparing feature configurations.
@@ -947,7 +951,10 @@ The configurations are:
 | Configuration | Features | Indices | Based on |
 |---|---|---|---|
 | 5 features | average cell voltage, charging current, SOC, minimum cell voltage, minimum cell temperature | `[0, 1, 2, 4, 6]` | Permutation feature importance |
+| 3 features | charging current, SOC, minimum cell temperature | `[1, 2, 6]` | The 5-feature configuration, without redundant features |
 | 2 features | maximum cell temperature, minimum cell temperature | `[5, 6]` | Pearson correlation and mutual information |
+
+The 3-feature configuration removes the two voltages from the 5-feature one, because they are strongly correlated with each other and with the SOC. It keeps one feature for each group of similar variables, to check whether the redundant ones can be discarded without losing accuracy.
 
 To switch configuration, change the `selected_features` list in `main.py`. Indices start from 0 and follow the order of the `FEATURES` list. The timestamp is never useful for the estimation, because its values are the same in every snippet.
 
@@ -992,7 +999,17 @@ Consequently, PCA allows the input dimensionality to be substantially reduced wh
 
 The objective is to evaluate whether a lower-dimensional representation can reduce computational requirements while preserving battery capacity-estimation accuracy.
 
-## 4. Embeddings
+## 4. Combining sampling and feature selection
+
+Record-level sampling and feature selection can be applied together. With 25% of the observations and the 5 features described above, each snippet is reduced from `(128, 8)` to `(32, 5)`, that is from 1,024 to 160 values (84.4% less):
+
+```bash
+python main.py --model XGBoost --num_epochs 50 --sampling 25 --feature_selection
+```
+
+Before running it, set a dedicated output directory in `save_results()` (for example `combined/sampling-25_feature_sel_5`), otherwise the results are saved in the same directory as feature selection alone.
+
+## 5. Embeddings
 
 An embedding is a compact vector that summarizes a whole charging snippet. Here it replaces the original `128 × 8` values as the input of XGBoost and Random Forest.
 
@@ -1004,7 +1021,7 @@ Two types of embeddings are compared:
 | Training on this dataset | None | Supervised, with capacity as the target |
 | Values per snippet | 384 | 128 |
 
-### 4.1. TSPulse
+### 5.1. TSPulse
 
 `extract_embeddings_TSPulse.py` uses the [`granite-timeseries-tspulse-r1`](https://huggingface.co/ibm-granite/granite-timeseries-tspulse-r1) model without any fine-tuning.
 
@@ -1021,7 +1038,7 @@ python extract_embeddings_TSPulse.py \
 
 `--dataset_name` only sets the name of the output directory: the data still depend on [the dataset selected](#selecting-the-dataset) in `capacity_dataset.py`.
 
-### 4.2. Custom embedding
+### 5.2. Custom embedding
 
 `train_capacity_embedding.py` trains a small one-dimensional convolutional network with residual blocks, followed by a regression head that predicts the capacity. After training, the head is discarded and the 128 values produced by the encoder are exported.
 
@@ -1039,7 +1056,7 @@ python train_capacity_embedding.py \
 
 > **Important:** The encoder must be trained on the complete `128 × 8` snippets. The input reduction therefore concerns the final regression model only, and does not include the cost of training the encoder and extracting the embeddings.
 
-### 4.3. Using the embeddings
+### 5.3. Using the embeddings
 
 ```bash
 python main.py --model XGBoost --num_epochs 50 --use_embeddings
@@ -1058,8 +1075,10 @@ The table shows the mean test RMSE over the five folds, in Ah (lower is better).
 | Record-level sampling, 50% | 1.69 | 1.40 | 1.71 | 1.72 | 1.38 | 1.78 | 1.78 | 1.43 | 1.89 |
 | Record-level sampling, 25% | 1.69 | 1.43 | 1.72 | 1.73 | 1.38 | 1.78 | 1.78 | 1.43 | 1.89 |
 | Feature selection, 5 features | 1.70 | 1.41 | 1.74 | 1.73 | 1.39 | 1.78 | 1.78 | 1.43 | 1.88 |
+| Feature selection, 3 features | 1.78 | 1.38 | 1.89 | 1.77 | 1.40 | 1.83 | 1.78 | 1.43 | 1.88 |
 | Feature selection, 2 features | 1.78 | 1.46 | 1.89 | 1.79 | 1.48 | 1.91 | 1.77 | 1.47 | 1.92 |
 | PCA, 3 components | 1.79 | 1.47 | 1.86 | 1.77 | 1.40 | 1.86 | 1.78 | 1.43 | 1.90 |
+| Record-level sampling 25% + 5 features | 1.70 | 1.43 | 1.73 | 1.73 | 1.38 | 1.78 | 1.78 | 1.43 | 1.88 |
 | TSPulse embedding | – | – | – | 1.84 | 1.46 | 1.75 | 1.85 | 1.49 | 1.79 |
 | Custom embedding, 1 epoch | – | – | – | 1.71 | 1.41 | 1.72 | 1.70 | 1.40 | 1.73 |
 | Custom embedding, 10 epochs | – | – | – | 1.59 | 1.50 | 1.65 | 1.61 | 1.48 | 1.70 |

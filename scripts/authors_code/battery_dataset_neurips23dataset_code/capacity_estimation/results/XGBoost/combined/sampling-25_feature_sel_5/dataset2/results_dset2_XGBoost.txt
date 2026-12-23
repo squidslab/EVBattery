@@ -1,0 +1,22 @@
+========================================
+BATTERY DATASET 2 - MODEL XGBoost
+========================================
+
+Record Sampling: 25%
+
+Feature Selection:
+    Feature 0: average_cell_voltage
+    Feature 1: charging_current
+    Feature 2: state_of_charge
+    Feature 3: minimum_cell_voltage
+    Feature 4: minimum_temperature
+----------------------------------------
+
+Fold 0 -> Test RMSE: 1.3768
+Fold 1 -> Test RMSE: 1.2781
+Fold 2 -> Test RMSE: 1.1932
+Fold 3 -> Test RMSE: 1.5016
+Fold 4 -> Test RMSE: 1.5571
+
+========================================
+RMSE = 1.38 ± 0.14

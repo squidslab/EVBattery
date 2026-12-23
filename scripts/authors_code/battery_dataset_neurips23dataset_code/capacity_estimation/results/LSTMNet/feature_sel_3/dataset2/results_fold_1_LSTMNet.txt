@@ -1,0 +1,10 @@
+Fold: 1
+Model: LSTMNet
+Sampling: 100%
+Feature Selection:
+  Feature 0: charging_current
+  Feature 1: state_of_charge
+  Feature 2: minimum_temperature
+========================================
+Final Train Loss: 1.7461
+Final Test Loss: 1.6646

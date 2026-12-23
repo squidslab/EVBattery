@@ -11,9 +11,15 @@ LSTMNet,record_sampling,50,,,,All datasets,1.71,0.08,-0.58,50,1144.38
 LSTMNet,feature_selection,,2,,,Dataset 1,1.78,0.07,5.33,75,1024.63
 LSTMNet,feature_selection,,2,,,Dataset 2,1.46,0.16,4.29,75,595.33
 LSTMNet,feature_selection,,2,,,All datasets,1.89,0.03,9.88,75,1716.57
+LSTMNet,feature_selection,,3,,,Dataset 1,1.78,0.07,5.33,62.5,853.86
+LSTMNet,feature_selection,,3,,,Dataset 2,1.38,0.10,-1.43,62.5,496.11
+LSTMNet,feature_selection,,3,,,All datasets,1.89,0.07,9.88,62.5,1430.47
 LSTMNet,feature_selection,,5,,,Dataset 1,1.70,0.07,0.59,37.5,512.32
 LSTMNet,feature_selection,,5,,,Dataset 2,1.41,0.15,0.71,37.5,297.67
 LSTMNet,feature_selection,,5,,,All datasets,1.74,0.03,1.16,37.5,858.28
 LSTMNet,PCA,,,3,96,Dataset 1,1.79,0.06,5.92,62.5,853.86
 LSTMNet,PCA,,,3,96,Dataset 2,1.47,0.21,5.00,62.5,496.11
 LSTMNet,PCA,,,3,96,All datasets,1.86,0.05,8.14,62.5,1430.47
+LSTMNet,sampling_feature_selection,25,5,,,Dataset 1,1.70,0.09,0.59,84.375,1152.71
+LSTMNet,sampling_feature_selection,25,5,,,Dataset 2,1.43,0.14,2.14,84.375,669.75
+LSTMNet,sampling_feature_selection,25,5,,,All datasets,1.73,0.04,0.58,84.375,1931.14
