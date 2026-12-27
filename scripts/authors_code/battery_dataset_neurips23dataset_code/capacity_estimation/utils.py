@@ -148,7 +148,7 @@ class PreprocessNormalizer:
         return len(self.dataset)
 
     def __getitem__(self, idx):
-        df, metadata = self.dataset[idx][0], self.dataset[idx][1]
+        df, metadata = self.dataset[idx]
         if self.normalizer_fn is not None:
             df = self.normalizer_fn(df)
         return df, metadata

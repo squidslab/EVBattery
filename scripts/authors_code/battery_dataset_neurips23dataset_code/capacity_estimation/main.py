@@ -236,7 +236,7 @@ if __name__ == '__main__':
             test_labels = np.load(embedding_dir / "test_labels.npy")
         
         else:
-            train_data = np.empty((len(train_dataset), train_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float16)
+            train_data = np.empty((len(train_dataset), train_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float32)
             train_labels = np.empty(len(train_dataset), dtype=np.float32)
 
             for i in range(len(train_dataset)):
@@ -245,7 +245,7 @@ if __name__ == '__main__':
                 train_data[i] = data[:, selected_features].reshape(-1)
                 train_labels[i] = metadata['capacity']
 
-            test_data = np.empty((len(test_dataset), test_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float16)
+            test_data = np.empty((len(test_dataset), test_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float32)
             test_labels = np.empty(len(test_dataset), dtype=np.float32)
 
             for i in range(len(test_dataset)):
@@ -322,7 +322,7 @@ if __name__ == '__main__':
             test_labels = np.load(embedding_dir / "test_labels.npy")
 
         else:
-            train_data = np.empty((len(train_dataset), train_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float16)
+            train_data = np.empty((len(train_dataset), train_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float32)
             train_labels = np.empty(len(train_dataset), dtype=np.float32)
 
             for i in range(len(train_dataset)):
@@ -331,7 +331,7 @@ if __name__ == '__main__':
                 train_data[i] = data[:, selected_features].reshape(-1)
                 train_labels[i] = metadata['capacity']
 
-            test_data = np.empty((len(test_dataset), test_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float16)
+            test_data = np.empty((len(test_dataset), test_dataset[0][0].shape[0] * len(selected_features)), dtype=np.float32)
             test_labels = np.empty(len(test_dataset), dtype=np.float32)
 
             for i in range(len(test_dataset)):

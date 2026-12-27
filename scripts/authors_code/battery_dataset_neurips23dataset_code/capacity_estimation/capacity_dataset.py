@@ -1,12 +1,40 @@
 import os
 import torch
 from glob import glob
+from pathlib import Path
 import numpy as np
 from tqdm import tqdm
 
-# This is the updated version of the CapacityDataset class that stores only 
-# the paths to the data files instead of loading the entire PKL objects into memory. 
-# This change helps reduce memory usage, especially when dealing with large datasets.
+# Consolidated datasets created by scripts/my_code/consolidate_datasets.py
+PROCESSED_DIR = Path(__file__).resolve().parents[4] / "processed"
+
+
+def load_processed(name):
+    """
+    Open a consolidated dataset ("dataset1", "dataset2" or "dataset3").
+    X stays on disk (memmap), the small per-snippet arrays are read into RAM.
+    """
+    data_dir = PROCESSED_DIR / name / "data"
+    if not (data_dir / "X.dat").exists():
+        raise FileNotFoundError(
+            f"{data_dir / 'X.dat'} not found: run scripts/my_code/consolidate_datasets.py first"
+        )
+
+    capacity = np.fromfile(str(data_dir / "capacity.dat"), dtype=np.float64)
+    return {
+        "X": np.memmap(str(data_dir / "X.dat"), dtype=np.float32, mode="r",
+                       shape=(len(capacity), 128, 8)),
+        "vehicle": np.fromfile(str(data_dir / "vehicle.dat"), dtype=np.int16),
+        "mileage": np.fromfile(str(data_dir / "mileage.dat"), dtype=np.float64),
+        "charge_segment": np.fromfile(str(data_dir / "charge_segment.dat"), dtype=np.int16),
+        "health_label": np.fromfile(str(data_dir / "health_label.dat"), dtype=np.int8),
+        "capacity": capacity,
+    }
+
+
+# This version of the CapacityDataset class reads the consolidated datasets in
+# processed/ instead of the original PKL files. The snippets are not loaded into
+# memory: each one is read from the memmap only when it is requested.
 class CapacityDataset:
     '''
     If you want to use another vendor, just switch paths
@@ -53,28 +81,46 @@ class CapacityDataset:
                                          int((fold_num + 1) * len(self.ood_car_num_list) / 5)]
             )
 
-        # Store only paths, not the loaded PKL objects.
+        print('car_number is ', car_number)
+        print("Loading data...")
+
+        # Each snippet is identified by (dataset name, row). The original file
+        # .../battery_dataset1/data/123.pkl is row 123 of processed/dataset1,
+        # so the order of the snippets is the same as with the PKL files.
+        self.processed = {}
         self.battery_dataset = []
         self.capacities = []
-        print('car_number is ', car_number)
-        capacity_valid_car_number = []
-        print("Loading data...")
 
         for each_num in tqdm(car_number):
             for each_pkl in self.all_car_dict[each_num]:
-                train1 = torch.load(each_pkl) # depending on the python version 
-                # train1 = torch.load(each_pkl, map_location=torch.device('cpu'), weights_only=False)
-                if train1[1]["capacity"] != 0:
-                    self.battery_dataset.append(each_pkl)
-                    self.capacities.append(float(train1[1]["capacity"]))
-                    capacity_valid_car_number.append(train1[1]["car"])
+                parts = each_pkl.split('/')
+                dataset_name = parts[-3].replace('battery_', '')
+                row = int(parts[-1][:-len('.pkl')])
+
+                if dataset_name not in self.processed:
+                    self.processed[dataset_name] = load_processed(dataset_name)
+
+                capacity = float(self.processed[dataset_name]["capacity"][row])
+                if capacity != 0:
+                    self.battery_dataset.append((dataset_name, row))
+                    self.capacities.append(capacity)
 
     def __len__(self):
         return len(self.battery_dataset)
 
     def __getitem__(self, idx):
-        data, metadata = torch.load(self.battery_dataset[idx]) # depending on the python version
-        # data, metadata = torch.load(self.battery_dataset[idx], map_location=torch.device('cpu'), weights_only=False)
+        name, row = self.battery_dataset[idx]
+        source = self.processed[name]
+
+        # Copy only this snippet into RAM
+        data = np.array(source["X"][row])
+        metadata = {
+            "car": source["vehicle"][row],
+            "mileage": source["mileage"][row],
+            "charge_segment": str(source["charge_segment"][row]),
+            "label": "10" if source["health_label"][row] == 1 else "00",
+            "capacity": self.capacities[idx],
+        }
 
         # ===========================================================================
         # RECORD SAMPLING 

@@ -19,6 +19,7 @@ For the sake of readers, a brief summary of the paper is also provided in this R
   - [1. Install Miniconda](#1-install-miniconda)
   - [2. Create the Python 3.6 environment](#2-create-the-python-36-environment)
   - [3. Install the dependencies](#3-install-the-dependencies)
+- [Consolidating the datasets](#consolidating-the-datasets)
 - [Generating the five-fold files](#generating-the-five-fold-files)
 - [Understanding `five_fold_utils`](#understanding-five_fold_utils) 
 - [How the code loads and splits the data](#how-the-code-loads-and-splits-the-data)
@@ -92,7 +93,7 @@ Each charging snippet contains 128 observations for eight time-series features:
 
 The metadata associated with a snippet includes information such as vehicle number, mileage, charge-segment index, health label and capacity.
 
-The raw public data is stored as pickle (`.pkl`) files.
+The raw public data is stored as pickle (`.pkl`) files, one for each snippet. The capacity-estimation code does not read them directly, but uses a consolidated version of the datasets (see [Consolidating the datasets](#consolidating-the-datasets)).
 
 ---
 To download the .zip with these datasets, see [References](#references-and-license).
@@ -193,7 +194,7 @@ The scripts added to `capacity_estimation/` for this thesis are:
 
 > **Important:** the relative paths are significant for both authors' code and my code.
 
-The `processed/` dir will be automatically created by **`consolidate_datasets.py`**. You can check what each script in `my_code/` does by opening the corresponding file: the first few lines provide an overview of its main purpose.
+The `processed/` dir is created by **`consolidate_datasets.py`** and is required by the capacity-estimation code (see [Consolidating the datasets](#consolidating-the-datasets)). You can check what each script in `my_code/` does by opening the corresponding file: the first few lines provide an overview of its main purpose.
 
 
 # Environments
@@ -320,6 +321,37 @@ python -c "import torch; print(torch.cuda.is_available())"
 If it prints *False*, you have to use the CPU-only setup of this project. Otherwise, you can uncomment the `.cuda()` calls in the **`main.py`**, in order to improve the performance.
 
 
+# Consolidating the datasets
+
+The original datasets contain one small `.pkl` file for each of the 1,278,277 charging snippets. Before running any script in `capacity_estimation/`, they must be converted into a few binary files, using the virtual environment of `my_code`:
+
+```bash
+python scripts/my_code/consolidate_datasets.py
+```
+
+For each dataset, the script creates the following files in `processed/dataset<N>/`:
+
+| File | Content | Type | Shape |
+|---|---|---|---|
+| `data/X.dat` | Time series | `float32` | `(n, 128, 8)` |
+| `data/vehicle.dat` | Vehicle number | `int16` | `(n,)` |
+| `data/mileage.dat` | Mileage | `float64` | `(n,)` |
+| `data/charge_segment.dat` | Charge-segment index | `int16` | `(n,)` |
+| `data/health_label.dat` | Health label: 0 for `"00"`, 1 for `"10"` | `int8` | `(n,)` |
+| `data/capacity.dat` | Capacity label (0 if missing) | `float64` | `(n,)` |
+| `metadata.pkl` | Number of snippets, feature names, file names and data types | – | – |
+
+Here `n` is the number of snippets in the dataset. The snippets are sorted by file name, so the content of `<i>.pkl` is stored in row `i` of every file.
+
+Compared with the original files, the consolidated version:
+
+- takes about 5 GB instead of 13 GB, mainly because the time series are stored as `float32` instead of `float64`;
+- allows a single snippet to be read without loading the rest of the dataset, through NumPy memory-mapped arrays (`np.memmap`);
+- allows the snippets to be filtered by capacity without opening them one by one.
+
+The conversion can be checked with `verify_consolidation_partial.py` (quick check) or `verify_consolidation_full.py` (all snippets), which compare the consolidated data with the original files.
+
+
 # Generating the five-fold files
 
 Before running `capacity_estimation/main.py`, the authors' preprocessing code must generate the files used to organize the vehicles and perform the five-fold cross-validation split.
@@ -341,7 +373,7 @@ These files do not contain the actual charging-snippet arrays.
 
 Instead, they contain indexing and split information used later by `CapacityDataset`.
 
-The actual charging snippets remain stored in the original `.pkl` files.
+The actual charging snippets are read from the [consolidated datasets](#consolidating-the-datasets). The `.pkl` paths stored in `all_car_dict.npz.npy` are only used to identify them.
 
 If these files do not exist, `main.py` will fail when it tries to load any of them.
 
@@ -523,19 +555,22 @@ car_number = (
 )
 ```
 
-Once the vehicle numbers have been selected, `CapacityDataset` uses `all_car_dict` to find the corresponding PKL files:
+Once the vehicle numbers have been selected, `CapacityDataset` uses `all_car_dict` to find the corresponding snippets. The original PKL files are not opened: their paths only identify the dataset and the row of each snippet in `processed/`. For example, `battery_dataset1/data/123.pkl` is row 123 of `processed/dataset1`:
 
 ```python
-for each_num in car_number:
+for each_num in tqdm(car_number):
     for each_pkl in self.all_car_dict[each_num]:
-        train1 = torch.load(each_pkl)
+        parts = each_pkl.split('/')
+        name = parts[-3].replace('battery_', '')
+        row = int(parts[-1][:-len('.pkl')])
 ```
 
-Only snippets whose capacity is different from zero are then added to the dataset used for the estimation problem. Unlike the original code, this implementation stores the path of the snippet instead of its content (see [Loading strategy](#loading-strategy)):
+Only snippets whose capacity is different from zero are then added to the dataset used for the estimation problem. Unlike the original code, this implementation stores the position of the snippet instead of its content (see [Loading strategy](#loading-strategy)):
 
 ```python
-if train1[1]["capacity"] != 0:
-    self.battery_dataset.append(each_pkl)
+capacity = float(self.processed[name]["capacity"][row])
+if capacity != 0:
+    self.battery_dataset.append((name, row))
 ```
 
 Therefore, the overall process is:
@@ -550,19 +585,16 @@ fold selection
 all_car_dict
     │
     ▼
-PKL file paths
-    │
-    ▼
-torch.load()
+(dataset, row) of each snippet
     │
     ▼
 capacity != 0
     │
     ▼
-battery_dataset.append(path)
+battery_dataset.append((dataset, row))
     │
     ▼
-__getitem__()  →  torch.load()  →  optional record-level sampling
+__getitem__()  →  read one row of X.dat  →  optional record-level sampling
     │
     ▼
 charging snippet
@@ -801,11 +833,9 @@ max_depth    = 4
 
 # Expected computational cost
 
-The main bottleneck is data loading and preprocessing.
+The two main costs are preparing the snippets, which are read and normalized one at a time, and training the models.
 
-The code iterates through vehicle-associated `.pkl` files and filters them according to the capacity label.
-
-On the CPU-only AMD Ryzen 5 3500U machine used during this project, loading and preprocessing a single fold can take several minutes before the actual training is complete.
+With the consolidated datasets, selecting the snippets of a fold takes a few seconds on the CPU-only AMD Ryzen 5 3500U machine used during this project, because the capacity labels are read from a single file.
 
 Neural-network training is also significantly slower on a CPU than on the NVIDIA GPUs used in the authors' experiments.
 
@@ -855,11 +885,11 @@ For example, using `float64`:
 ≈ 4.470 GiB
 ```
 
-Using `float32` would halve the memory requirements, while `float16` would reduce it to one quarter of the `float64` estimate.
+Using `float32` would halve the memory requirements, while `float16` would reduce it to one quarter of the `float64` estimate. However, XGBoost and scikit-learn convert `float16` inputs to `float32` internally, so using `float16` would not reduce the peak memory of these models.
 
 ### Additional memory required
 
-The numerical arrays are not the only data stored in each `.pkl` file. The estimates do not account for metadata contained in the pickles, any other Python objects, indices, allocation overhead, or other data used by the program.
+The numerical arrays are not the only data kept in memory. The estimates do not account for the metadata of the snippets, any other Python objects, indices, allocation overhead, or other data used by the program.
 
 In other words, the actual memory requirement is higher than the values reported in the previous table. Keep these factors in mind when running the code on your hardware, otherwise you could run into an "Out of Memory" error.
 
@@ -871,11 +901,17 @@ The original implementation of `CapacityDataset` stores the loaded snippets in a
 self.battery_dataset = []
 ```
 
-This approach can require substantial RAM because the loaded objects are retained in memory. For this reason, the implementation used in this project has been modified to store just the paths of the `.pkl` files instead of the objects. The actual snippet is loaded when `__getitem__` is called.
+This approach can require substantial RAM because the loaded objects are retained in memory. For this reason, the implementation used in this project stores only the position of each snippet in the [consolidated datasets](#consolidating-the-datasets). `X.dat` is opened with `np.memmap`, so it stays on disk, and a snippet is copied into RAM only when `__getitem__` is called:
 
-This reduces the need to keep all snippet objects in memory simultaneously, although it introduces repeated file-access and deserialization costs during training and testing.
+```python
+data = np.array(source["X"][row])
+```
 
-Even with this change in the authors' code, some algorithms implemented in `main.py`, such as **XGBoost**, still require all training and test snippets to be loaded into memory simultaneously. For XGBoost and Random Forest, the snippets are therefore stored as `float16`.
+Only the capacity labels and the other metadata, which take a few bytes per snippet, are fully loaded into memory.
+
+This removes the need to keep all snippets in memory simultaneously and avoids opening and deserializing a pickle file at every access. In addition, the operating system can keep the most recently used parts of `X.dat` in its cache when there is free RAM, which speeds up the epochs after the first one.
+
+Even with this change in the authors' code, some algorithms implemented in `main.py`, such as **XGBoost**, still require all training and test snippets to be loaded into memory simultaneously.
 
 Consequently, the memory estimates above should not be interpreted solely as the theoretical size of all numerical arrays if they were held in memory simultaneously, since this scenario actually occurs in some implementations!
 
@@ -1027,7 +1063,7 @@ Two types of embeddings are compared:
 
 Each of the eight features is processed separately. Its 128 observations are interpolated to 512, the input length required by the model, and summarized by 48 values. The eight vectors are then concatenated, for a total of 384 values.
 
-This script must be run from the Python 3.11 environment. Before running it, switch to the commented `torch.load(..., weights_only=False)` lines in `capacity_dataset.py`, as required by recent PyTorch versions. Switch them back before using the `evbattery` environment again.
+This script must be run from the Python 3.11 environment.
 
 ```bash
 python extract_embeddings_TSPulse.py \
@@ -1093,8 +1129,6 @@ The complete results are stored in `capacity_estimation/results/results.csv`, wi
 | `deterioration_pct` | RMSE change with respect to the baseline of the same model and dataset. Negative values are improvements |
 | `input_size_reduction_pct` | Reduction in the number of values per snippet |
 | `ram_saved_mib` | Theoretical memory saved on the numerical arrays, assuming `float32` (4 bytes per value) for all models and techniques |
-
-> **Important:** `ram_saved_mib` is an estimate, not a measurement. Using the same data type everywhere makes the models and the techniques comparable. In the implementation, the original data are stored as `float16` for XGBoost and Random Forest, to fit in RAM, while the embeddings are stored as `float32`.
 
 The directories inside `results/` contain the values of the individual folds.
 

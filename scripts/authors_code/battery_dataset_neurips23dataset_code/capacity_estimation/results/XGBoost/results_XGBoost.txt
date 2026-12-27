@@ -10,10 +10,9 @@ PARAMS:
     max_bin = 64
     nthread = 2 
     
-Memory values are theoretical and assume float32 (4 bytes per value) for every
-technique, so they are comparable with each other and with the LSTM results.
-In the implementation, the original data are stored in float16 to fit in RAM,
-while the embeddings are stored in float32.
+The current implementation uses float32 for all inputs. 
+These results were computed with the original data rounded to float16; in the 
+tests on Dataset 1, the RMSE of a single fold changed by less than 0.003 Ah.
 
 Baseline  = snippet_number * data_shape * bytes =
   (dset1) =        349,741 *      128*8 *     4 = 1,432,539,136 bytes = 1,366.18 MiB
