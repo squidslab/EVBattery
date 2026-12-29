@@ -64,3 +64,5 @@ granite-tsfm/
 
 # Other
 *.pdf
+/docs/
+/plots/

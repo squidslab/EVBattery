@@ -5,6 +5,9 @@ import statistics
 import argparse
 import math
 
+# root directory of the project
+PROJECT_DIR = Path(__file__).resolve().parents[2]
+
 FEATURES = [
     "average_cell_voltage", # 0
     "charging_current",     # 1
@@ -76,7 +79,7 @@ def main():
     )
     args = parser.parse_args()
 
-    source_dir = Path("../authors_code/battery_dataset_neurips23dataset_code/capacity_estimation/results") / args.model / args.results_dir #/ f"sampling-{args.sampling}"
+    source_dir = PROJECT_DIR / "scripts" / "authors_code" / "battery_dataset_neurips23dataset_code" / "capacity_estimation" / "results" / args.model / args.results_dir #/ f"sampling-{args.sampling}"
     
     if not source_dir.is_dir():
         raise SystemExit(f"Cartella non trovata: {source_dir}")
